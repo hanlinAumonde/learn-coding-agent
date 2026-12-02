@@ -1,0 +1,68 @@
+[
+  {
+    "name": "bash",
+    "description": "Run a shell command. Do not use this tool when you have other tools that can finish the task",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "command": {"type": "string"}
+      },
+      "required": ["command"]
+    }
+  },
+  {
+    "name": "read_file",
+    "description": "Read file contents. Each time you can only read at most 512 KiB. If a file could be too large, you could use 'offset', which will be added at the end of tool use result, to read file by page",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string"},
+        "offset": {"type": "integer"}
+      },
+      "required": ["path"]
+    }
+  },
+  {
+    "name": "write_file",
+    "description": "Write content to a file. It will create a new file if it doesn't exist, otherwise it will overwrite the whole file. Use edit_file tool in priority when just changing part of the file",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string"},
+        "content": {"type": "string"}
+      },
+      "required": ["path", "content"]
+    }
+  },
+  {
+    "name": "edit_file",
+    "description": "Replace exact text in a file once. Use this tool instead of write_file when just editing some parts of the file",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string"},
+        "old_text": {"type": "string"},
+        "new_text": {"type": "string"}
+      },
+      "required": ["path", "old_text", "new_text"]
+    }
+  },
+  {
+    "name": "glob",
+    "description": "Find files matching a glob pattern; ** matches recursively. You can use 'ignore' to ignore some files or directories",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "Use '/' as separator if possible, try to avoid using '\\'"
+        },
+        "ignore": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "required": ["pattern"]
+    }
+  }
+]
