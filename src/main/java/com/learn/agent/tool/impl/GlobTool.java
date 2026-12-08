@@ -1,11 +1,12 @@
 package com.learn.agent.tool.impl;
 
 import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.Tool;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.learn.agent.config.AgentConfig;
+import com.learn.agent.tool.AgentTool;
 import com.learn.agent.tool.PathGuard;
 import com.learn.agent.tool.ToolExecutionResult;
-import com.learn.agent.tool.ToolHandler;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -16,21 +17,35 @@ import java.util.*;
 import static com.learn.agent.config.AgentConfig.WORKDIR;
 import static com.learn.agent.constants.ToolConstants.TOOL_EXECUTION_EXCEPTION;
 
-public class GlobTool implements ToolHandler {
+@AgentTool
+public class GlobTool extends BaseToolHandler {
 
-    private final AgentConfig config;
+    private enum propertyEnum { pattern, ignore }
 
-    public GlobTool(AgentConfig config) {
-        this.config = config;
+    public GlobTool() {
+        super(
+            "glob",
+            """
+                Find files matching a glob pattern; ** matches recursively.
+                You can use 'ignore' to ignore some files or directories
+            """,
+            Map.of(
+                propertyEnum.pattern.toString(), buildStringPropertyMap("""
+                    Find files matching a glob pattern; ** matches recursively.
+                    You can use 'ignore' to ignore some files or directories
+                """),
+                propertyEnum.ignore.toString(), buildArrayPropertyMap(null, STRING_PROPERTY)
+            )
+        );
     }
 
     @Override
-    public String name() {
-        return "glob";
+    public Tool getToolDefinition() {
+        return buildToolFromParams(List.of(propertyEnum.pattern.toString()));
     }
 
     @Override
-    public ToolExecutionResult handle(Map<String, JsonValue> input) {
+    public ToolExecutionResult handle(Map<String, JsonValue> input, AgentConfig config) {
         if(!input.containsKey("pattern")){
             return new ToolExecutionResult(
                     String.format("%s : 缺失参数 : 'pattern' -> string", TOOL_EXECUTION_EXCEPTION),

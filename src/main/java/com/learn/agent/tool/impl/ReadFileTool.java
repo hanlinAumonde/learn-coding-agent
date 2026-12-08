@@ -1,39 +1,50 @@
 package com.learn.agent.tool.impl;
 
 import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.Tool;
 import com.learn.agent.config.AgentConfig;
+import com.learn.agent.tool.AgentTool;
 import com.learn.agent.tool.PathGuard;
 import com.learn.agent.tool.ToolExecutionResult;
-import com.learn.agent.tool.ToolHandler;
 
 import java.io.BufferedReader;
 import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static com.learn.agent.constants.ToolConstants.TOOL_EXECUTION_EXCEPTION;
 
-public class ReadFileTool implements ToolHandler {
+@AgentTool
+public class ReadFileTool extends BaseToolHandler {
 
-    private final AgentConfig config;
+    private enum propertyEnum { path, offset }
 
-    public ReadFileTool(AgentConfig config){
-        this.config = config;
-    }
-
-    private static int utf8CharLength(int cp){
-        return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    public ReadFileTool(){
+        super(
+            "read_file",
+            """
+                Read file contents. Each time you can only read at most 512 KiB.
+                If a file could be too large, you could use 'offset',
+                which will be added at the end of tool use result,
+                to read file by page
+            """,
+            Map.of(
+                propertyEnum.path.toString(), STRING_PROPERTY,
+                propertyEnum.offset.toString(), INTEGER_PROPERTY
+            )
+        );
     }
 
     @Override
-    public String name() {
-        return "read_file";
+    public Tool getToolDefinition() {
+        return buildToolFromParams(List.of(propertyEnum.path.toString()));
     }
 
     @Override
-    public ToolExecutionResult handle(Map<String, JsonValue> input) {
+    public ToolExecutionResult handle(Map<String, JsonValue> input, AgentConfig config) {
         if(!input.containsKey("path")){
             return new ToolExecutionResult(
                     String.format("%s : 缺失参数 : 'path' -> string", TOOL_EXECUTION_EXCEPTION),
@@ -122,6 +133,10 @@ public class ReadFileTool implements ToolHandler {
             return ((Number) raw.asNumber().get()).intValue();
         }
         return Integer.parseInt(raw.toString().strip());
+    }
+
+    private static int utf8CharLength(int cp){
+        return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
     }
 
     private static int utf8Length(String s){

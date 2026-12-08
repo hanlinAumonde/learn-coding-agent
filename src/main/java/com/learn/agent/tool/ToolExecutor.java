@@ -3,6 +3,8 @@ package com.learn.agent.tool;
 import com.anthropic.core.JsonValue;
 import com.anthropic.models.messages.ToolUnion;
 import com.anthropic.models.messages.ToolUseBlock;
+import com.learn.agent.config.AgentConfig;
+import com.learn.agent.tool.impl.BaseToolHandler;
 
 import java.util.List;
 import java.util.Map;
@@ -13,17 +15,17 @@ import static com.learn.agent.constants.ToolConstants.TOOL_EXECUTION_EXCEPTION;
 public class ToolExecutor {
 
     private final ToolRegistry toolRegistry;
+    private final AgentConfig config;
 
-    public ToolExecutor(ToolRegistry toolRegistry) {
+    public ToolExecutor(ToolRegistry toolRegistry, AgentConfig config) {
         this.toolRegistry = toolRegistry;
+        this.config = config;
     }
 
     public List<ToolUnion> getTools() { return toolRegistry.getTools(); }
 
-    //public List<String> getToolNames() { return toolRegistry.getToolNames(); }
-
     public ToolExecutionResult execute(ToolUseBlock block) {
-        ToolHandler handler = toolRegistry.getHandler(block.name());
+        BaseToolHandler handler = toolRegistry.getHandler(block.name());
         if (handler == null) {
             return new ToolExecutionResult("Unknown tool: " + block.name(), false);
         }
@@ -35,7 +37,7 @@ public class ToolExecutor {
         }
 
         try {
-            return handler.handle(input.get());
+            return handler.handle(input.get(), config);
         } catch (RuntimeException e) {
             return handler.buildExecutionFailedResult(e);
         }

@@ -1,30 +1,55 @@
 package com.learn.agent.tool.impl;
 
 import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.Tool;
+import com.learn.agent.config.AgentConfig;
+import com.learn.agent.tool.AgentTool;
 import com.learn.agent.tool.PathGuard;
 import com.learn.agent.tool.ToolExecutionResult;
-import com.learn.agent.tool.ToolHandler;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Map;
 
 import static com.learn.agent.constants.ToolConstants.TOOL_EXECUTION_EXCEPTION;
 
-public class EditFileTool implements ToolHandler {
+@AgentTool
+public class EditFileTool extends BaseToolHandler {
 
-    public EditFileTool() {}
+    private enum propertyEnum {path, old_text, new_text}
 
-    @Override
-    public String name() {
-        return "edit_file";
+    public EditFileTool() {
+        super(
+            "edit_file",
+            """
+                Replace exact text in a file once.
+                Use this tool instead of write_file when just editing some parts of the file
+            """,
+            Map.of(
+                propertyEnum.path.toString(), buildStringPropertyMap(null),
+                propertyEnum.old_text.toString(), buildStringPropertyMap(null),
+                propertyEnum.new_text.toString(), buildStringPropertyMap(null)
+            )
+        );
     }
 
     @Override
-    public ToolExecutionResult handle(Map<String, JsonValue> input) {
+    public Tool getToolDefinition() {
+        return buildToolFromParams(
+                List.of(
+                        propertyEnum.path.toString(),
+                        propertyEnum.old_text.toString(),
+                        propertyEnum.new_text.toString()
+                )
+        );
+    }
+
+    @Override
+    public ToolExecutionResult handle(Map<String, JsonValue> input,  AgentConfig config) {
         if (!(input.containsKey("path")
                 && input.containsKey("old_text")
                 && input.containsKey("new_text"))) {

@@ -1,9 +1,10 @@
 package com.learn.agent.tool.impl;
 
 import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.Tool;
 import com.learn.agent.config.AgentConfig;
+import com.learn.agent.tool.AgentTool;
 import com.learn.agent.tool.ToolExecutionResult;
-import com.learn.agent.tool.ToolHandler;
 
 import java.io.*;
 import java.nio.charset.Charset;
@@ -18,7 +19,8 @@ import static com.learn.agent.config.AgentConfig.WORKDIR;
 import static com.learn.agent.constants.DangerousConstants.DENY_LIST;
 import static com.learn.agent.constants.ToolConstants.*;
 
-public class BashTool implements ToolHandler {
+@AgentTool
+public class BashTool extends BaseToolHandler {
 
     /*
         TODO: a session level bash tool
@@ -26,21 +28,30 @@ public class BashTool implements ToolHandler {
         Each session has its own bash process
         Use a pre defined stdin to execute commands
     */
-    private final AgentConfig config;
+    private enum porpertyEnum { command }
 
     private static final Charset OUTPUT_CHARSET = IS_WINDOWS
             ? Charset.forName(System.getProperty("native.encoding"), StandardCharsets.UTF_8)
             : StandardCharsets.UTF_8;
 
-    public BashTool(AgentConfig config){
-        this.config = config;
+    public BashTool(){
+        super(
+            "bash",
+            """
+                Run a shell command.
+                Do not use this tool when you have other tools that can finish the task
+            """,
+            Map.of(porpertyEnum.command.toString(), buildStringPropertyMap(null))
+        );
     }
 
     @Override
-    public String name() { return "bash"; }
+    public Tool getToolDefinition() {
+        return buildToolFromParams(List.of(porpertyEnum.command.toString()));
+    }
 
     @Override
-    public ToolExecutionResult handle(Map<String, JsonValue> input) {
+    public ToolExecutionResult handle(Map<String, JsonValue> input,  AgentConfig config) {
         if(!input.containsKey("command"))
             return new ToolExecutionResult(
                     String.format("%s : 缺少参数 'command' -> string", TOOL_EXECUTION_EXCEPTION),
